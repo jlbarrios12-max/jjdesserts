@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getDessertBySlug } from '../../sanity/queries';
+import Estrellas from '../../components/opiniones/Estrellas.astro';
+import ListaOpiniones from '../../components/opiniones/Lista.astro';
+import { getDessertBySlug, getReviews } from '../../sanity/queries';
 import { urlFor } from '../../sanity/client';
 import { getStrings } from '../../i18n/strings';
 import type { AllergenKey } from '../../sanity/types';
@@ -14,6 +16,9 @@ const dessert = await getDessertBySlug(slug!);
 if (!dessert || dessert.available === false) {
   return Astro.redirect('/menu');
 }
+
+// Las opiniones son de la categoría: un mismo postre tiene una ficha por tamaño.
+const opiniones = await getReviews({ limit: 6, categorySlug: dessert.category?.slug ?? '-' });
 
 function displayPrice() {
   return dessert!.sizes && dessert!.sizes.length > 0 ? dessert!.sizes[0].price : dessert!.price;
@@ -58,6 +63,12 @@ function displayPrice() {
       <div class="detail-info">
         <span class="detail-category">{dessert.category?.nameEs}</span>
         <h1 class="detail-name">{dessert.nameEs}</h1>
+        {opiniones.total > 0 && (
+          <a href="#opiniones" class="op-jump">
+            <Estrellas nota={opiniones.average} locale={locale} />
+            <span>{`${opiniones.average.toFixed(1)} · ${opiniones.total} ${opiniones.total === 1 ? t.reviews.one : t.reviews.many}`}</span>
+          </a>
+        )}
 
         {dessert.descriptionEs && (
           <p class="detail-desc">{dessert.descriptionEs}</p>
@@ -113,6 +124,16 @@ function displayPrice() {
       </div>
     </div>
   </section>
+
+  {opiniones.total > 0 && (
+    <ListaOpiniones
+      locale={locale}
+      title={`${t.reviews.about} ${dessert.category.nameEs.trim().toLowerCase()}`}
+      resumen={opiniones}
+    >
+      <a href="/opiniones" class="op-more">{t.reviews.seeAll}</a>
+    </ListaOpiniones>
+  )}
 </BaseLayout>
 
 <script>

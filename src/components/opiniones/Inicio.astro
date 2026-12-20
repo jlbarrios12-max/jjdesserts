@@ -1,0 +1,52 @@
+---
+// Sección de la portada: una opinión grande y las dos siguientes.
+// No aparece hasta que hay MINIMO opiniones publicadas.
+import Estrellas from './Estrellas.astro';
+import Verificada from './Verificada.astro';
+import { getReviews } from '../../sanity/queries';
+import { urlFor } from '../../sanity/client';
+import { getStrings, type Locale } from '../../i18n/strings';
+import type { Review, SanityImage } from '../../sanity/types';
+
+interface Props { locale: Locale; image?: SanityImage; }
+const { locale, image } = Astro.props;
+const t = getStrings(locale).reviews;
+
+const MINIMO = 3;
+const { total, average, reviews } = await getReviews({ limit: MINIMO, featuredFirst: true });
+const [principal, ...otras] = reviews;
+const categoria = (r: Review) => (locale === 'en' ? r.category?.nameEn : r.category?.nameEs)?.trim();
+---
+
+{total >= MINIMO && principal && (
+  <section class="op-home">
+    <div class="op-home-main">
+      {image && <div class="op-home-photo"><img src={urlFor(image).width(900).url()} alt="" loading="lazy" /></div>}
+      <div class="op-home-text">
+        <h2>{t.line1} <span>{t.line2}</span></h2>
+        <p class="op-home-average">
+          <Estrellas nota={average} locale={locale} size={22} />
+          <span><strong>{`${average.toFixed(1)} ${t.of5}`}</strong>{` · ${total} ${t.many}`}</span>
+        </p>
+        <blockquote lang={principal.lang}>“{principal.text}”</blockquote>
+        <p class="op-by">
+          <span><strong>{principal.customerName}</strong>{categoria(principal) && ` · ${categoria(principal)}`}</span>
+          <Verificada locale={locale} />
+        </p>
+      </div>
+    </div>
+    <div class="op-home-more">
+      {otras.map((r) => (
+        <article>
+          <Estrellas nota={r.rating} locale={locale} />
+          <p class="op-home-quote" lang={r.lang}>{r.text}</p>
+          <p class="op-by"><span><strong>{r.customerName}</strong>{categoria(r) && ` · ${categoria(r)}`}</span></p>
+        </article>
+      ))}
+      <div class="op-home-all">
+        <a href={locale === 'en' ? '/en/opiniones' : '/opiniones'} class="btn">{t.seeAll}</a>
+        <p>{t.onlyOrders}</p>
+      </div>
+    </div>
+  </section>
+)}

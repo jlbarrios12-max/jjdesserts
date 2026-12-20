@@ -35,6 +35,15 @@ export const order = defineType({
     defineField({ name: 'readyAt', title: 'Marcado como listo', type: 'datetime', ...RO }),
     defineField({ name: 'deliveredAt', title: 'Entregado el', type: 'datetime', ...RO }),
     defineField({ name: 'cancelledAt', title: 'Cancelado el', type: 'datetime', ...RO }),
+    // Clave del enlace para opinar. La crea el botón "Marcar como entregado".
+    defineField({ name: 'reviewToken', title: 'Clave del enlace de opinión', type: 'string', hidden: true, ...RO }),
+    defineField({
+      name: 'reviewedAt',
+      title: 'El cliente opinó el',
+      type: 'datetime',
+      hidden: ({ value }) => !value,
+      ...RO,
+    }),
 
     // --- Pedido ---
     defineField({ name: 'orderNumber', title: 'Número de pedido', type: 'string', ...RO }),

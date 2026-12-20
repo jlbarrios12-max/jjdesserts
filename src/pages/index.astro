@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
+import OpinionesInicio from '../components/opiniones/Inicio.astro';
 import { getSiteSettings, getFeaturedDesserts } from '../sanity/queries';
 import { urlFor } from '../sanity/client';
 import { getStrings } from '../i18n/strings';
@@ -85,6 +86,9 @@ const PUZZLE_PATH = "M15,15L38,15C38,0 62,0 62,15L85,15L85,38C100,38 100,62 85,6
       </div>
     </section>
   )}
+
+  <!-- Opiniones (a partir de 3 publicadas) -->
+  <OpinionesInicio locale={locale} image={featured[0]?.mainImage} />
 
   <!-- Values -->
   <section class="values">

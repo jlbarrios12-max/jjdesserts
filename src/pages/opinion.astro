@@ -1,0 +1,13 @@
+---
+import Formulario from '../components/opiniones/Formulario.astro';
+
+export const prerender = false;
+
+// El enlace lleva la clave del pedido: ni se guarda en caché, ni se indexa, ni
+// se pasa a otras webs.
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+---
+
+<Formulario locale="es" />

@@ -20,19 +20,24 @@ JJDesserts/
 ├── docs/                       # Guías de Sanity para Jose (ES/EN, .docx)
 ├── src/
 │   ├── components/             # Header, Hero, Footer, Logo, TopBar
+│   │   └── opiniones/          # Portada, lista, formulario y estrellas de las opiniones
 │   ├── i18n/strings.ts         # Textos de la interfaz ES/EN
 │   ├── layouts/BaseLayout.astro
 │   ├── lib/
 │   │   ├── pedidos.ts          # SERVIDOR: precios desde Sanity, pedido, Stripe, aviso a n8n, reembolsos
-│   │   └── gracias.ts          # SERVIDOR: estado de la sesión de Stripe para la página de gracias
+│   │   ├── gracias.ts          # SERVIDOR: estado de la sesión de Stripe para la página de gracias
+│   │   └── opiniones.ts        # SERVIDOR: comprueba el enlace del pedido y guarda la opinión
 │   ├── pages/
 │   │   ├── index.astro         # / (home en español, por defecto)
 │   │   ├── [slug].astro        # /<categoría>
 │   │   ├── menu/               # /menu y /menu/<postre>
 │   │   ├── cart.astro          # /cart (carrito + formulario)
 │   │   ├── pedido/gracias.astro# /pedido/gracias (vuelta desde Stripe)
+│   │   ├── opinion.astro       # /opinion?t=<clave> (formulario del cliente)
+│   │   ├── opiniones.astro     # /opiniones (todas las publicadas)
 │   │   ├── api/
 │   │   │   ├── checkout.ts     # POST: crea pedido pendiente + sesión de Stripe Checkout
+│   │   │   ├── opinion.ts      # POST: guarda una opinión pendiente de revisar
 │   │   │   └── stripe-webhook.ts # POST: avisos firmados de Stripe (pago, caducidad, reembolsos)
 │   │   └── en/                 # Versión inglesa de todo lo anterior
 │   ├── sanity/
@@ -42,7 +47,9 @@ JJDesserts/
 │   │   ├── estadosPedido.ts    # Lista única de estados de un pedido
 │   │   ├── structure.ts        # Menú del Studio (pedidos agrupados por estado)
 │   │   ├── accionesPedido.ts   # Botones del pedido en el Studio
-│   │   └── schemas/            # dessert, category, siteSettings, order
+│   │   ├── estadosOpinion.ts   # Estados y motivos de rechazo de una opinión
+│   │   ├── accionesOpinion.ts  # Botones de la opinión en el Studio
+│   │   └── schemas/            # dessert, category, siteSettings, order, review
 │   └── styles/global.css
 ├── astro.config.mjs            # Astro + i18n + Sanity + adaptador de Netlify
 ├── sanity.config.ts            # Studio: esquemas, menú y acciones de pedidos
@@ -143,6 +150,27 @@ Protecciones: productos, totales, cliente y datos de pago son de **solo lectura*
 
 Estados: `pending` Pendiente de pago → `paid` Pagado → `preparing` En preparación → `ready` Listo → `delivered` Entregado; además `cancelled` Cancelado y `refunded` Reembolsado.
 
+> **Privacidad:** el dataset de Sanity es público. Los pedidos son privados solo porque su `_id` lleva un **punto** (`pedido.jj-…`). No crear pedidos con otro formato de `_id`.
+
+### 4.3 Opiniones
+
+```
+Jose pulsa "Marcar como entregado" ──► el pedido recibe una clave (reviewToken)
+Jose pulsa "Copiar enlace de opinión" y lo manda por WhatsApp
+Cliente abre /opinion?t=<clave> ──► POST /api/opinion
+                              · solo pedidos entregados, una opinión por pedido
+                              · se guarda como BORRADOR (privado) en "Por revisar"
+Jose pulsa "Publicar en la web" ──► sale en la portada, la ficha y /opiniones
+```
+
+En **Opinión / Review** salen *Por revisar*, *Publicadas* y *Rechazadas*. Jose puede responder y destacar (las destacadas salen primero en la portada), pero no cambiar lo que escribió el cliente.
+
+- **Una nota baja no es motivo para rechazar**: se publica y, si hace falta, se responde. Los motivos son spam, insultos o datos personales.
+- Rechazar una opinión ya publicada la retira de la web.
+- En la ficha de un postre salen las opiniones de **su categoría**, porque un mismo postre tiene una ficha por tamaño. Sobre las coberturas no se opina.
+- La portada muestra la sección **a partir de 3** opiniones publicadas (`MINIMO` en `components/opiniones/Inicio.astro`).
+- Una opinión publicada es legible por cualquiera: no añadir a su esquema correo, teléfono ni número de pedido.
+
 ---
 
 ## 5. Pago con tarjeta (Stripe)
@@ -232,10 +260,12 @@ Netlify despliega automáticamente cada push a `main` (build `npm run build`, ad
 - [ ] Que el carrito lea el impuesto de Sanity en vez de tener "7 %" fijo
 - [ ] Opcional: calcular la distancia de entrega automáticamente desde la dirección (hoy la elige el cliente)
 - [ ] Correo al cliente cuando su pedido pase a "Listo" (Sanity → n8n), opcional
+- [ ] Correo automático que pide la opinión un día después de entregar. Webhook de Sanity → n8n, con filtro `_type == "order" && status == "delivered" && defined(reviewToken) && !defined(reviewedAt)`; enlace `https://jjdesserts.com/opinion?t=<reviewToken>` (`/en/opinion` si `lang == "en"`; con `&n=5` llega con las estrellas marcadas). Debe enviarse una sola vez por pedido
+- [ ] Aviso a Jose cuando llega una opinión nueva
 - [ ] Comprimir el vídeo del hero
 - [ ] Migrar fotos de `/assets` a Sanity
 
-Hecho: catálogo y páginas de producto/categoría, carrito con cantidades y pedido mínimo, pedido por n8n, pago con Stripe Checkout + webhook + pedidos en Sanity, gestión de pedidos en el Studio, reembolsos sincronizados.
+Hecho: catálogo y páginas de producto/categoría, carrito con cantidades y pedido mínimo, pedido por n8n, pago con Stripe Checkout + webhook + pedidos en Sanity, gestión de pedidos en el Studio, reembolsos sincronizados, opiniones de clientes con revisión en el Studio.
 
 ---
 

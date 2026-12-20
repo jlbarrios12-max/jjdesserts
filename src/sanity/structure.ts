@@ -29,6 +29,24 @@ function listaPedidos(
     );
 }
 
+function listaOpiniones(S: StructureBuilder, id: string, titulo: string, estado: string, orden: 'asc' | 'desc') {
+  return S.listItem()
+    .id(id)
+    .title(titulo)
+    .schemaType('review')
+    .child(
+      S.documentList()
+        .id(id)
+        .title(titulo)
+        .schemaType('review')
+        .filter('_type == "review" && status == $estado')
+        .params({ estado })
+        .defaultOrdering([{ field: 'createdAt', direction: orden }])
+        // Sin botón "+": las opiniones solo las escriben los clientes.
+        .initialValueTemplates([])
+    );
+}
+
 export const estructura: StructureResolver = (S) =>
   S.list()
     .title('Contenido')
@@ -58,6 +76,20 @@ export const estructura: StructureResolver = (S) =>
               listaPedidos(S, 'reembolsados', 'Reembolsados', ['refunded'], 'desc'),
               S.divider(),
               listaPedidos(S, 'todos', 'Todos los pedidos', null, 'desc'),
+            ])
+        ),
+      S.listItem()
+        .id('opiniones')
+        .title('Opinión / Review')
+        .schemaType('review')
+        .child(
+          S.list()
+            .id('opiniones-por-estado')
+            .title('Opiniones')
+            .items([
+              listaOpiniones(S, 'por-revisar', 'Por revisar', 'pending', 'asc'),
+              listaOpiniones(S, 'publicadas', 'Publicadas', 'published', 'desc'),
+              listaOpiniones(S, 'rechazadas', 'Rechazadas', 'rejected', 'desc'),
             ])
         ),
     ]);

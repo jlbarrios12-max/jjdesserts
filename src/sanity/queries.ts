@@ -1,5 +1,5 @@
 import { sanityClient } from './client';
-import type { Dessert, Category, SiteSettings } from './types';
+import type { Dessert, Category, Review, ReviewSummary, SiteSettings } from './types';
 
 export async function getAllDesserts(): Promise<Dessert[]> {
   if (!sanityClient) return [];
@@ -72,6 +72,39 @@ export async function getAllCategories(): Promise<Category[]> {
       _id, nameEs, nameEn, "slug": slug.current
     }
   `);
+}
+
+/**
+ * Opiniones publicadas, con su media. Las pendientes y rechazadas son
+ * borradores de Sanity y este cliente, sin token, no puede leerlas.
+ * Si Sanity falla devuelve cero opiniones: la pagina se muestra sin ellas.
+ */
+export async function getReviews(
+  opts: { limit: number; categorySlug?: string; featuredFirst?: boolean }
+): Promise<ReviewSummary> {
+  const empty: ReviewSummary = { total: 0, average: 0, counts: {}, reviews: [] };
+  if (!sanityClient) return empty;
+  const filter = `_type == "review" && status == "published"${opts.categorySlug ? ' && category->slug.current == $categorySlug' : ''}`;
+  const order = `${opts.featuredFirst ? 'select(featured == true => 1, 0) desc, ' : ''}createdAt desc`;
+  try {
+    const r = await sanityClient.fetch<{ ratings: number[]; reviews: Review[] }>(
+      `{
+        "ratings": *[${filter}].rating,
+        "reviews": *[${filter}] | order(${order}) [0...${Math.floor(opts.limit)}] {
+          _id, customerName, rating, text, lang, reply, createdAt,
+          "category": category->{nameEs, nameEn, "slug": slug.current}
+        }
+      }`,
+      opts.categorySlug ? { categorySlug: opts.categorySlug } : {}
+    );
+    const total = r.ratings.length;
+    const counts: Record<number, number> = {};
+    for (const n of r.ratings) counts[n] = (counts[n] ?? 0) + 1;
+    return { total, average: total ? r.ratings.reduce((a, b) => a + b, 0) / total : 0, counts, reviews: r.reviews };
+  } catch (e) {
+    console.error('[opiniones] no se pudieron leer', e);
+    return empty;
+  }
 }
 
 export async function getSiteSettings(): Promise<SiteSettings | null> {

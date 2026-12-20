@@ -1,0 +1,17 @@
+---
+import { getStrings, type Locale } from '../../i18n/strings';
+
+interface Props { nota: number; locale: Locale; size?: number; }
+const { nota, locale, size = 18 } = Astro.props;
+const t = getStrings(locale).reviews;
+const llenas = Math.round(nota);
+const valor = Number.isInteger(nota) ? String(nota) : nota.toFixed(1);
+---
+
+<span class="op-stars" role="img" aria-label={`${valor} ${t.of5} ${t.stars}`}>
+  {[1, 2, 3, 4, 5].map((i) => (
+    <svg class:list={[{ on: i <= llenas }]} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z" />
+    </svg>
+  ))}
+</span>

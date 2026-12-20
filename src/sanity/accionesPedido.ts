@@ -5,7 +5,12 @@ import { useEffect, useState } from 'react';
 import { useDocumentOperation, type DocumentActionComponent, type DocumentActionProps } from 'sanity';
 import type { Estado } from './estadosPedido';
 
-type Pedido = { status?: string; paymentMethod?: string };
+type Pedido = { status?: string; paymentMethod?: string; lang?: string; reviewToken?: string; reviewedAt?: string };
+
+// Clave del enlace para opinar: 32 caracteres al azar. Solo vive en el pedido,
+// que es privado, y en el enlace que recibe el cliente.
+const nuevaClave = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 // Al publicar, el borrador desaparece: es la señal de que terminó.
 function usePublicarEstado(props: DocumentActionProps) {
@@ -39,7 +44,11 @@ function accionAvanzar(destino: Estado, desde: Estado[], etiqueta: string, campo
       tone: destino === 'delivered' ? 'positive' : 'primary',
       disabled: enCurso,
       onHandle: () =>
-        aplicar({ status: destino, ...(campoFecha ? { [campoFecha]: new Date().toISOString() } : {}) }),
+        aplicar({
+          status: destino,
+          ...(campoFecha ? { [campoFecha]: new Date().toISOString() } : {}),
+          ...(destino === 'delivered' && !pedido.reviewToken ? { reviewToken: nuevaClave() } : {}),
+        }),
     };
   };
   Accion.displayName = `Pedido_${destino}`;
@@ -77,10 +86,45 @@ const accionCancelar: DocumentActionComponent = (props) => {
 };
 accionCancelar.displayName = 'Pedido_cancelar';
 
+// Copia el enlace con el que el cliente de este pedido deja su opinión, para
+// mandárselo por WhatsApp o correo. Solo en pedidos entregados y sin opinión.
+const accionEnlaceOpinion: DocumentActionComponent = (props) => {
+  const { patch, publish } = useDocumentOperation(props.id, props.type);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const pedido = pedidoDe(props);
+  if (!pedido || pedido.status !== 'delivered' || (pedido.reviewedAt && !aviso)) return null;
+
+  return {
+    label: 'Copiar enlace de opinión',
+    tone: 'primary',
+    onHandle: async () => {
+      const clave = pedido.reviewToken ?? nuevaClave();
+      if (!pedido.reviewToken) {
+        patch.execute([{ set: { reviewToken: clave } }]);
+        publish.execute();
+      }
+      const enlace = `${window.location.origin}${pedido.lang === 'en' ? '/en' : ''}/opinion?t=${clave}`;
+      const copiado = await navigator.clipboard.writeText(enlace).then(() => true, () => false);
+      setAviso(`${copiado ? 'Enlace copiado. Pégalo' : 'Copia este enlace y pégalo'} en el WhatsApp del cliente: ${enlace}`);
+    },
+    dialog: aviso !== null && {
+      type: 'dialog',
+      header: 'Enlace para opinar',
+      content: aviso,
+      onClose: () => {
+        setAviso(null);
+        props.onComplete();
+      },
+    },
+  };
+};
+accionEnlaceOpinion.displayName = 'Pedido_enlaceOpinion';
+
 export const accionesPedido: DocumentActionComponent[] = [
   accionAvanzar('preparing', ['paid'], 'Empezar preparación'),
   accionAvanzar('ready', ['paid', 'preparing'], 'Marcar como listo', 'readyAt'),
   accionAvanzar('delivered', ['paid', 'preparing', 'ready'], 'Marcar como entregado', 'deliveredAt'),
+  accionEnlaceOpinion,
   accionCancelar,
 ];
 

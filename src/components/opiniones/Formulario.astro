@@ -1,0 +1,164 @@
+---
+// Contenido de /opinion?t=<clave> y /en/opinion?t=<clave>.
+// ?n=1..5 trae la nota ya marcada (las estrellas del correo).
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getStrings, type Locale } from '../../i18n/strings';
+import { leerInvitacion, MAX_NOMBRE, MAX_TEXTO, type Invitacion } from '../../lib/opiniones';
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const t = getStrings(locale).reviews;
+const menu = locale === 'en' ? '/en/menu' : '/menu';
+const verMenu = getStrings(locale).cta.btn;
+
+const clave = Astro.url.searchParams.get('t');
+const nota = Number(Astro.url.searchParams.get('n'));
+let inv: Invitacion | { estado: 'error' };
+try {
+  inv = await leerInvitacion(clave);
+} catch (e) {
+  console.error('[opinion] no se pudo comprobar el enlace', e);
+  inv = { estado: 'error' };
+}
+const aviso = inv.estado === 'usada'
+  ? [t.usedTitle, t.usedText]
+  : inv.estado === 'error' ? [t.downTitle, t.downText] : [t.badTitle, t.badText];
+const errores = {
+  NOTA: t.errRating, TEXTO: t.errText, NOMBRE: t.errName, ENLACE: t.badText, USADA: t.usedTitle, OTRO: t.errSend,
+};
+---
+
+<BaseLayout title={`${t.formTitle} | JJ Desserts`} description={t.formTitle} locale={locale}>
+  <section class="op-form-section">
+    {inv.estado === 'valida' && (
+      <form
+        class="op-form"
+        id="opForm"
+        novalidate
+        data-errores={JSON.stringify(errores)}
+        data-palabras={JSON.stringify(t.words)}
+        data-enviando={t.sending}
+      >
+        <h1>{t.formTitle}</h1>
+        <input type="hidden" name="token" value={clave} />
+        <input type="hidden" name="lang" value={locale} />
+        <p hidden><label>No llenar: <input name="botField" tabindex="-1" autocomplete="off" /></label></p>
+
+        <fieldset class="op-rating">
+          <legend class="op-sr">{t.ratingLabel}</legend>
+          <div class="op-rating-stars">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label>
+                <input type="radio" name="rating" value={n} checked={n === nota} />
+                <span class="op-sr">{`${n} ${n === 1 ? t.star : t.stars}`}</span>
+                <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z" />
+                </svg>
+              </label>
+            ))}
+          </div>
+          <p class="op-word" id="opWord" aria-live="polite"></p>
+        </fieldset>
+
+        {inv.categorias.length > 1 ? (
+          <fieldset class="op-field">
+            <legend>{t.which}</legend>
+            <div class="op-chips">
+              {inv.categorias.map((c, i) => (
+                <label>
+                  <input type="radio" name="category" value={c._id} checked={i === 0} />
+                  <span>{locale === 'en' ? c.nameEn : c.nameEs}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
+          <input type="hidden" name="category" value={inv.categorias[0]?._id} />
+        )}
+
+        <div class="op-field">
+          <label for="opText">{t.text}</label>
+          <textarea id="opText" name="text" rows="4" maxlength={MAX_TEXTO} placeholder={t.textHint}></textarea>
+        </div>
+        <div class="op-field">
+          <label for="opName">{t.name}</label>
+          <input id="opName" type="text" name="name" maxlength={MAX_NOMBRE} value={inv.nombre} autocomplete="off" aria-describedby="opPrivacy" />
+          <p class="op-hint" id="opPrivacy">{t.privacy}</p>
+        </div>
+
+        <p class="op-error" id="opError" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary">{t.send}</button>
+      </form>
+    )}
+    {inv.estado === 'valida' ? (
+      <div class="op-message" id="opThanks" tabindex="-1" hidden>
+        <h1 class="op-script">{t.thanks}</h1>
+        <p>{t.thanksText}</p>
+        <a href={menu} class="btn btn-primary">{verMenu}</a>
+      </div>
+    ) : (
+      <div class="op-message">
+        <h1>{aviso[0]}</h1>
+        <p>{aviso[1]}</p>
+        <a href={menu} class="btn btn-primary">{verMenu}</a>
+      </div>
+    )}
+  </section>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById('opForm') as HTMLFormElement | null;
+  if (form) {
+    const errores: Record<string, string> = JSON.parse(form.dataset.errores!);
+    const palabras: string[] = JSON.parse(form.dataset.palabras!);
+    const palabra = document.getElementById('opWord')!;
+    const error = document.getElementById('opError')!;
+    const boton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const textoBoton = boton.textContent;
+
+    const pintarNota = () => {
+      const n = Number(new FormData(form).get('rating'));
+      form.querySelectorAll('.op-rating-stars label').forEach((l, i) => l.classList.toggle('on', i < n));
+      palabra.textContent = palabras[n - 1] ?? '';
+    };
+    form.addEventListener('change', pintarNota);
+    pintarNota();
+
+    const mostrarError = (codigo: string) => {
+      error.textContent = errores[codigo] ?? errores.OTRO;
+      error.hidden = false;
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      error.hidden = true;
+      const datos = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      if (!datos.rating) return mostrarError('NOTA');
+      if (datos.text.trim().length < 5) return mostrarError('TEXTO');
+      if (!datos.name.trim()) return mostrarError('NOMBRE');
+
+      boton.disabled = true;
+      boton.textContent = form.dataset.enviando!;
+      try {
+        const r = await fetch('/api/opinion', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(datos),
+        });
+        if (r.ok) {
+          const gracias = document.getElementById('opThanks')!;
+          form.hidden = true;
+          gracias.hidden = false;
+          gracias.focus({ preventScroll: true });
+          window.scrollTo({ top: 0 });
+          return;
+        }
+        mostrarError((await r.json().catch(() => ({}))).error);
+      } catch {
+        mostrarError('OTRO');
+      }
+      boton.disabled = false;
+      boton.textContent = textoBoton;
+    });
+  }
+</script>

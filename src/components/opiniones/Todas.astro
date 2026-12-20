@@ -1,0 +1,17 @@
+---
+// Contenido de /opiniones y /en/opiniones.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Lista from './Lista.astro';
+import { getReviews } from '../../sanity/queries';
+import { getStrings, type Locale } from '../../i18n/strings';
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const t = getStrings(locale).reviews;
+const title = `${t.line1} ${t.line2}`;
+const resumen = await getReviews({ limit: 100 });
+---
+
+<BaseLayout title={`${title} | JJ Desserts`} description={t.onlyOrders} locale={locale}>
+  <Lista locale={locale} title={title} resumen={resumen} h1 showCategory />
+</BaseLayout>

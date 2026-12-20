@@ -8,9 +8,10 @@ interface Props {
 const { locale } = Astro.props;
 const t = getStrings(locale);
 const otherLocale = locale === 'es' ? 'en' : 'es';
-const otherPath = locale === 'es'
+// Con la query: sin ella, cambiar de idioma en /opinion perderia el enlace del pedido.
+const otherPath = (locale === 'es'
   ? `/en${Astro.url.pathname}`
-  : Astro.url.pathname.replace(/^\/en/, '') || '/';
+  : Astro.url.pathname.replace(/^\/en/, '') || '/') + Astro.url.search;
 const homePath = locale === 'es' ? '/' : '/en/';
 const menuPath = locale === 'es' ? '/menu' : '/en/menu';
 const cartPath = locale === 'es' ? '/cart' : '/en/cart';

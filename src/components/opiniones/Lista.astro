@@ -1,0 +1,66 @@
+---
+// Resumen de notas + lista de opiniones. Se usa en la ficha del postre (con las
+// de su categoría) y en la página con todas.
+import Estrellas from './Estrellas.astro';
+import Verificada from './Verificada.astro';
+import { getStrings, type Locale } from '../../i18n/strings';
+import type { ReviewSummary } from '../../sanity/types';
+
+interface Props { locale: Locale; title: string; resumen: ReviewSummary; h1?: boolean; showCategory?: boolean; }
+const { locale, title, resumen, h1 = false, showCategory = false } = Astro.props;
+const t = getStrings(locale).reviews;
+const { total, average, counts, reviews } = resumen;
+const Titulo = h1 ? 'h1' : 'h2';
+const fecha = new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'es-US', {
+  month: 'long', year: 'numeric', timeZone: 'America/New_York',
+});
+---
+
+<section class="op-list-section" id="opiniones">
+  <div class="op-list-layout">
+    <div class="op-summary">
+      <Titulo class="op-title">{title}</Titulo>
+      {total > 0 && (
+        <div class="op-average">
+          <strong>{average.toFixed(1)}</strong>
+          <div><Estrellas nota={average} locale={locale} /><span>{`${total} ${total === 1 ? t.one : t.many}`}</span></div>
+        </div>
+      )}
+      {total > 0 && (
+        <ul class="op-bars">
+          {[5, 4, 3, 2, 1].map((n) => (
+            <li>
+              <span class="op-sr">{`${n} ${n === 1 ? t.star : t.stars}: ${counts[n] ?? 0}`}</span>
+              <span aria-hidden="true">{n}</span>
+              <span class="op-bar" aria-hidden="true"><span style={`width:${((counts[n] ?? 0) / total) * 100}%`}></span></span>
+              <span aria-hidden="true">{counts[n] ?? 0}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p class="op-note">{total > 0 ? t.onlyOrders : t.none}</p>
+      <slot />
+    </div>
+    {reviews.length > 0 && (
+      <div class="op-list">
+        {reviews.map((r) => (
+          <article class="op-item">
+            <p class="op-by">
+              <Estrellas nota={r.rating} locale={locale} />
+              <strong>{r.customerName}</strong>
+              <span>{showCategory && r.category && `${(locale === 'en' ? r.category.nameEn : r.category.nameEs).trim()} · `}{fecha.format(new Date(r.createdAt))}</span>
+              <Verificada locale={locale} />
+            </p>
+            <p class="op-text" lang={r.lang}>{r.text}</p>
+            {r.reply && (
+              <div class="op-reply">
+                <strong>{t.replyFrom}</strong>
+                <p class="op-text">{r.reply}</p>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    )}
+  </div>
+</section>

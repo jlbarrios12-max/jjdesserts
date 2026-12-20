@@ -59,7 +59,7 @@ export function webhookSecret(): string {
 // Cliente de Sanity con permiso de escritura (token). Vive aquí y no en
 // src/sanity/client.ts para que el token solo exista en código de servidor.
 let escritorCache: SanityClient | null = null;
-function escritor(): SanityClient {
+export function escritor(): SanityClient {
   if (!sanityClient || !env.sanityToken) throw new Error('SANITY_API_TOKEN no configurado');
   if (!escritorCache) {
     escritorCache = sanityClient.withConfig({ useCdn: false, token: env.sanityToken });
