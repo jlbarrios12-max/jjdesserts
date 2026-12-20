@@ -260,7 +260,7 @@ Netlify despliega automáticamente cada push a `main` (build `npm run build`, ad
 - [ ] Que el carrito lea el impuesto de Sanity en vez de tener "7 %" fijo
 - [ ] Opcional: calcular la distancia de entrega automáticamente desde la dirección (hoy la elige el cliente)
 - [ ] Correo al cliente cuando su pedido pase a "Listo" (Sanity → n8n), opcional
-- [ ] Correo automático que pide la opinión un día después de entregar. Webhook de Sanity → n8n, con filtro `_type == "order" && status == "delivered" && defined(reviewToken) && !defined(reviewedAt)`; enlace `https://jjdesserts.com/opinion?t=<reviewToken>` (`/en/opinion` si `lang == "en"`; con `&n=5` llega con las estrellas marcadas). Debe enviarse una sola vez por pedido
+- [x] Correo que pide la opinión: flujo de n8n **JJ Desserts — Pedir opinión** (activo). Cada día a las 11:00 (Nueva York) busca pedidos entregados hace entre 1 y 8 días, sin opinión y con `reviewRequestedAt` vacío; anota la fecha en el pedido y después envía el correo. Necesita en n8n la credencial Bearer `Sanity JJ Desserts` (token de Sanity con permiso Editor)
 - [ ] Aviso a Jose cuando llega una opinión nueva
 - [ ] Comprimir el vídeo del hero
 - [ ] Migrar fotos de `/assets` a Sanity

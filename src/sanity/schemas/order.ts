@@ -37,6 +37,14 @@ export const order = defineType({
     defineField({ name: 'cancelledAt', title: 'Cancelado el', type: 'datetime', ...RO }),
     // Clave del enlace para opinar. La crea el botón "Marcar como entregado".
     defineField({ name: 'reviewToken', title: 'Clave del enlace de opinión', type: 'string', hidden: true, ...RO }),
+    // La pone n8n al enviar el correo: sirve para no pedirla dos veces.
+    defineField({
+      name: 'reviewRequestedAt',
+      title: 'Se le pidió la opinión el',
+      type: 'datetime',
+      hidden: ({ value }) => !value,
+      ...RO,
+    }),
     defineField({
       name: 'reviewedAt',
       title: 'El cliente opinó el',
