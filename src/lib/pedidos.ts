@@ -259,7 +259,10 @@ export function nuevoNumeroPedido(): string {
 
 export async function crearPedidoPendiente(calc: Calculo, cliente: ClienteEntrada, idioma: Idioma) {
   const orderNumber = nuevoNumeroPedido();
-  const _id = `pedido-${orderNumber.toLowerCase()}`;
+  // El PUNTO del _id es lo que hace privado el pedido: el dataset es público y
+  // Sanity solo oculta a quien no tiene token los documentos con punto en el
+  // _id. Con un guion, cualquiera podría leer nombre, correo y teléfono.
+  const _id = `pedido.${orderNumber.toLowerCase()}`;
   await escritor().create({
     _id,
     _type: 'order',
