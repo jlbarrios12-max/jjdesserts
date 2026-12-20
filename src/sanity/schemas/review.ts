@@ -56,6 +56,8 @@ export const review = defineType({
       options: { list: [{ title: 'Español', value: 'es' }, { title: 'English', value: 'en' }] },
     }),
     defineField({ name: 'createdAt', title: 'Enviada el', type: 'datetime', ...RO }),
+    // La pone n8n al avisar a Jose por correo: sirve para no avisar dos veces.
+    defineField({ name: 'notifiedAt', title: 'Aviso enviado a Jose', type: 'datetime', hidden: true, ...RO }),
   ],
   preview: {
     select: { nombre: 'customerName', nota: 'rating', texto: 'text', destacada: 'featured' },

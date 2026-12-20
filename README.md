@@ -261,7 +261,7 @@ Netlify despliega automáticamente cada push a `main` (build `npm run build`, ad
 - [ ] Opcional: calcular la distancia de entrega automáticamente desde la dirección (hoy la elige el cliente)
 - [ ] Correo al cliente cuando su pedido pase a "Listo" (Sanity → n8n), opcional
 - [x] Correo que pide la opinión: flujo de n8n **JJ Desserts — Pedir opinión** (activo). Cada día a las 11:00 (Nueva York) busca pedidos entregados hace entre 1 y 8 días, sin opinión y con `reviewRequestedAt` vacío; anota la fecha en el pedido y después envía el correo. Necesita en n8n la credencial Bearer `Sanity JJ Desserts` (token de Sanity con permiso Editor)
-- [ ] Aviso a Jose cuando llega una opinión nueva
+- [x] Aviso a Jose cuando llega una opinión nueva: flujo de n8n **JJ Desserts — Avisar de opinión nueva**. Cada hora, de 8:00 a 21:00 (Nueva York), manda un correo por cada opinión por revisar con `notifiedAt` vacío
 - [ ] Comprimir el vídeo del hero
 - [ ] Migrar fotos de `/assets` a Sanity
 
