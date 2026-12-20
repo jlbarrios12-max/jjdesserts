@@ -107,6 +107,7 @@ ul { list-style: none; }
     font-size: 13px; font-weight: 600; letter-spacing: 1px; color: var(--white);
     padding: 6px 10px; border: 1px solid rgba(255,255,255,0.25); border-radius: 20px;
     transition: var(--transition);
+    white-space: nowrap;
 }
 .lang-switcher:hover { border-color: var(--orange); color: var(--orange); }
 .lang-switcher .lang-active { color: var(--orange); }
@@ -124,6 +125,16 @@ ul { list-style: none; }
 .logo-image.small {
     width: 100px;
     height: 94px;
+}
+/* Móvil: sin esto no caben en una línea el idioma, la lupa y el carrito */
+@media (max-width: 480px) {
+    .header-container { padding: 18px 20px; gap: 12px; }
+    .header-right { gap: 14px; }
+    .lang-switcher { font-size: 12px; letter-spacing: 0.5px; padding: 6px 8px; }
+    .lang-switcher .lang-sep { margin: 0; }
+}
+@media (max-width: 360px) {
+    .header .logo-image { width: 96px; height: 90px; }
 }
 /* light variant = natural black logo on transparent (used on light surfaces like the header) */
 .logo-image.light {
