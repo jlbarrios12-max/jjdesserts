@@ -1,5 +1,6 @@
 import { sanityClient } from './client';
 import type { Dessert, Category, Review, ReviewSummary, SiteSettings } from './types';
+import { resolverSlug, type PostreSlug } from '../lib/slugs';
 
 export async function getAllDesserts(): Promise<Dessert[]> {
   if (!sanityClient) return [];
@@ -14,9 +15,11 @@ export async function getAllDesserts(): Promise<Dessert[]> {
   `);
 }
 
-export async function getDessertBySlug(slug: string): Promise<Dessert | null> {
+/** fresh: sin la caché (CDN) de Sanity, para un slug recién cambiado. */
+export async function getDessertBySlug(slug: string, fresh = false): Promise<Dessert | null> {
   if (!sanityClient) return null;
-  return sanityClient.fetch(
+  const cliente = fresh ? sanityClient.withConfig({ useCdn: false }) : sanityClient;
+  return cliente.fetch(
     `*[_type == "dessert" && slug.current == $slug][0] {
       _id, nameEs, nameEn, "slug": slug.current,
       descriptionEs, descriptionEn, price,
@@ -26,6 +29,19 @@ export async function getDessertBySlug(slug: string): Promise<Dessert | null> {
     }`,
     { slug }
   );
+}
+
+/**
+ * Slug actual del postre al que se refiere una dirección vieja o mal escrita
+ * (ver resolverSlug en src/lib/slugs.ts), o null. Solo se llama cuando no hay
+ * coincidencia exacta, así que no añade nada a una visita normal.
+ */
+export async function resolveDessertSlug(slug: string): Promise<string | null> {
+  if (!sanityClient) return null;
+  const postres = await sanityClient.fetch<PostreSlug[]>(
+    `*[_type == "dessert"]{ "slug": slug.current, "aliases": slugsAnteriores }`
+  );
+  return resolverSlug(slug, postres.filter((p) => typeof p.slug === 'string'));
 }
 
 export async function getFeaturedDesserts(): Promise<Dessert[]> {

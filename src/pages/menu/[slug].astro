@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Estrellas from '../../components/opiniones/Estrellas.astro';
 import ListaOpiniones from '../../components/opiniones/Lista.astro';
-import { getDessertBySlug, getReviews } from '../../sanity/queries';
+import { getDessertBySlug, getReviews, resolveDessertSlug } from '../../sanity/queries';
 import { urlFor } from '../../sanity/client';
 import { getStrings } from '../../i18n/strings';
 import type { AllergenKey } from '../../sanity/types';
@@ -11,9 +11,28 @@ const locale = 'es';
 const t = getStrings(locale);
 
 const { slug } = Astro.params;
-const dessert = await getDessertBySlug(slug!);
+let dessert = await getDessertBySlug(slug!);
 
-if (!dessert || dessert.available === false) {
+if (!dessert) {
+  // Dirección vieja o mal escrita (p. ej. /menu/Flan): si es inequívoca, lleva
+  // al postre con su dirección actual; si no, al menú. Ver src/lib/slugs.ts.
+  // Siempre 302 (temporal): un 301 lo guarda el navegador, y si el slug cambia
+  // más adelante esa dirección quedaría pegada a un destino viejo.
+  let actual: string | null = null;
+  try {
+    actual = await resolveDessertSlug(slug!);
+  } catch (e) {
+    console.error('[menu] no se pudo resolver el slug', e);
+  }
+  if (actual === slug) {
+    // La caché de Sanity aún no ve un slug recién cambiado: se pide sin caché.
+    dessert = await getDessertBySlug(slug!, true).catch(() => null);
+  }
+  if (!dessert) {
+    return Astro.redirect(actual && actual !== slug ? `/menu/${encodeURIComponent(actual)}` : '/menu', 302);
+  }
+}
+if (dessert.available === false) {
   return Astro.redirect('/menu');
 }
 

@@ -1,4 +1,5 @@
 import { defineType, defineField } from 'sanity';
+import { slugify, esSlugValido } from '../../lib/slugs';
 
 export const dessert = defineType({
   name: 'dessert',
@@ -7,7 +8,28 @@ export const dessert = defineType({
   fields: [
     defineField({ name: 'nameEs', title: 'Nombre (Espanol)', type: 'string', validation: (Rule) => Rule.required() }),
     defineField({ name: 'nameEn', title: 'Name (English)', type: 'string', validation: (Rule) => Rule.required() }),
-    defineField({ name: 'slug', title: 'URL Slug', type: 'slug', options: { source: 'nameEs', maxLength: 96 }, validation: (Rule) => Rule.required() }),
+    defineField({
+      name: 'slug',
+      title: 'URL Slug',
+      description: 'La dirección del postre: jjdesserts.com/menu/<slug>. Pulsa "Generate". Solo minúsculas, números y guiones (sin espacios).',
+      type: 'slug',
+      options: { source: 'nameEs', maxLength: 96, slugify },
+      validation: (Rule) =>
+        Rule.required().custom((valor) =>
+          !valor?.current || esSlugValido(valor.current)
+            ? true
+            : `"${valor.current}" no sirve como dirección: usa solo minúsculas, números y guiones, por ejemplo "${slugify(valor.current) || 'flan-10'}". Pulsa "Generate".`
+        ),
+    }),
+    defineField({
+      name: 'slugsAnteriores',
+      title: 'Direcciones anteriores',
+      description: 'Slugs que tuvo este postre antes. Los enlaces viejos con estas direcciones siguen llevando aquí.',
+      type: 'array',
+      of: [{ type: 'string' }],
+      readOnly: true,
+      hidden: ({ value }) => !value || (Array.isArray(value) && value.length === 0),
+    }),
     defineField({ name: 'category', title: 'Categoria', type: 'reference', to: [{ type: 'category' }], validation: (Rule) => Rule.required() }),
     defineField({ name: 'descriptionEs', title: 'Descripcion (Espanol)', type: 'text', rows: 3 }),
     defineField({ name: 'descriptionEn', title: 'Description (English)', type: 'text', rows: 3 }),

@@ -51,13 +51,13 @@ function displayPrice(d: Dessert): number {
               <div class="dessert-grid">
                 {inCat.map((d) => (
                   <article class="dessert-card" data-category={d.category?.slug}>
-                    <a href={`/en/menu/${d.slug}`} class="dessert-card-image">
+                    <a href={`/en/menu/${encodeURIComponent(d.slug)}`} class="dessert-card-image">
                       <img src={urlFor(d.mainImage).width(600).url()} alt={d.nameEn} loading="lazy" />
                     </a>
                     <div class="dessert-card-body">
                       <span class="dessert-card-category">{d.category?.nameEn}</span>
                       <h3 class="dessert-card-name">
-                        <a href={`/en/menu/${d.slug}`}>{d.nameEn}</a>
+                        <a href={`/en/menu/${encodeURIComponent(d.slug)}`}>{d.nameEn}</a>
                       </h3>
                       {d.descriptionEn && <p class="dessert-card-desc">{d.descriptionEn}</p>}
 
