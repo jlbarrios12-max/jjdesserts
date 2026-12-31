@@ -62,5 +62,12 @@ Flan 10" tiene el slug `Flan ` (espacio al final) y al compartir el enlace el es
   irá al menú (nunca a otro postre).
 - Cada dirección inexistente hace una consulta más a la CDN de Sanity (lista de ~16 postres).
 
-## Pendiente
-- Sí de Raul para publicar el código y aplicar el script.
+## Publicado (31/12/2026, con el sí de Raul)
+- Código: commit b8d8681, desplegado en Netlify. `/menu/Flan` → Flan 10" ya antes del script.
+- Script aplicado: transacción `Jv0d37taywKniKMwONGjVo`, 12 documentos. Repetirlo da 0 cambios.
+- En vivo: los 16 enlaces del menú son slugs limpios; las direcciones viejas (con y sin espacios,
+  `Flan`, `Flan Original`, `Cookie Cake`, `Topping`/`topping`, `Mango`, `Cobertura`,
+  `cobertura 4 oz`, `Basque Cheesecake 4"`, y en inglés) llevan cada una a su postre; `FLAN` y
+  direcciones inexistentes, al menú. La opinión de Laura sigue en las fichas de flan.
+- Visto justo después: durante unos segundos tras el script, alguna dirección vieja pudo ir al
+  menú por la caché de Sanity (el 302 no se queda guardado; al recargar funciona).
